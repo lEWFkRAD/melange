@@ -1,7 +1,7 @@
 # Hermes TUI — recon for the Melange terminal interface
 
 Read-only recon, 2026-10-16. All claims sourced to files in
-`C:\Users\Administrator\AppData\Local\hermes\hermes-agent\` on SHATNER unless
+`<HERMES_HOME>/hermes-agent/` on the Windows workstation unless
 noted. Paths below are relative to that repo root.
 
 ## 1. What the TUI is
@@ -46,7 +46,7 @@ noted. Paths below are relative to that repo root.
 - Gateway crash recovery: the client respawns and resumes the session with
   a budget of 3 attempts / 60 s (`ui-tui/src/app/gatewayRecovery.ts`).
 
-### The hosted variant running on SHATNER ("hermes-tui-server")
+### The hosted variant running on the workstation ("hermes-tui-server")
 
 The `hermes-tui-server` process in the process list is **not** the Ink
 client. It is a separate hosted front end supervised by

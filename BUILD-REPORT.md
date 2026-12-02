@@ -1,7 +1,7 @@
 # M3 build report — the bridge as a live service + served surface
 
 Built 2026-10-17 on the unified tree (`~/workspace/melange-unified`),
-on top of the verified smalls. Nothing on SHATNER/onyx was touched.
+on top of the verified smalls. Nothing on the Windows workstation or Linux sandbox host was touched.
 
 ## Commits
 

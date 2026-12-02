@@ -32,8 +32,8 @@ MELANGE_PORT=9000 PYTHONPATH=src:service python3 service/melange_service.py
 
 Environment:
 
-- `MELANGE_PORT` — port (default 8798; 8796/8797 are the SHATNER
-  bridge ports, unrelated to this local service).
+- `MELANGE_PORT` — port (default 8798; 8796/8797 are reserved for
+  separate local bridge ports, unrelated to this service).
 - `MELANGE_STORES_FILE` — registry JSON (default `service/stores.json`).
 - `MELANGE_EXCEL_DIR` — fallback location of the Excel lane's
   `workbook_profile.py` + fixture (workbook clamp path only).

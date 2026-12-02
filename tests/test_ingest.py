@@ -1,6 +1,6 @@
 """ONY-169 Door 2 tests: trace ingest at labeled fidelity.
 
-- The real desktop record (recorder3, SHATNER) ingests as a
+- The real desktop record (recorder3, workstation) ingests as a
   'structure' branch and its reconstructed final state equals the
   recorder's separately-saved final tree.
 - Fidelity refusals are enforced in the library: clamp/fork/

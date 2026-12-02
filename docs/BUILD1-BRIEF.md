@@ -1,6 +1,6 @@
-# Living Replay — Build 1 brief (for Codex, SHATNER)
+# Living Replay — Build 1 brief (for Codex, Windows/WSL workstation)
 
-Owner direction (Jeff, 2026-10-15): once the Living Replay feasibility page update is done, start building it. Codex leads the build. Hermes is OUT of the fight right now — do not route this through Hermes, do not wait on Hermes.
+Owner direction (project owner, 2026-10-15): once the Living Replay feasibility page update is done, start building it. Codex leads the build. Hermes is OUT of the fight right now — do not route this through Hermes, do not wait on Hermes.
 
 ## What Living Replay is (one paragraph)
 
@@ -8,7 +8,7 @@ A codec for agent computation: any work an agent does inside a Living Replay mac
 
 ## Build 1 scope — the timeline core, terminal surface only
 
-Repo: create `C:\Users\Administrator\Projects\living-replay\` (git, local). Linux-first Python (developed/tested in SHATNER WSL2 Ubuntu is fine); no Windows-only dependencies in the core. Synthetic data only. No client/firm data anywhere near this repo.
+Repo: create `/path/to/living-replay` (git, local). Linux-first Python (developed/tested in WSL2 Ubuntu is fine); no Windows-only dependencies in the core. Synthetic data only. No client/firm data anywhere near this repo.
 
 Deliverables:
 
@@ -28,7 +28,7 @@ Deliverables:
 - G4 Redaction: run the seeded-secrets corpus (fake API key in env echoed to screen, fake SSN in a document shown in terminal, password typed at a prompt); automated scan of the persisted timeline finds ZERO seeded secrets, while the timeline remains fully usable for G1-G3.
 - G5 Determinism-by-record: replaying a recorded agent run using recorded model/tool responses reproduces the recorded terminal transcript exactly, with zero live model calls.
 
-## Edit doctrine (Jeff, 2026-10-15 — this SUPERSEDES the simpler "edits apply to inputs" framing)
+## Edit doctrine (project owner, 2026-10-15 — this SUPERSEDES the simpler "edits apply to inputs" framing)
 
 **Edits apply to frames. Frames compile to inputs.** The frame is the interface; a solver sits underneath it. An edit on a derived value is an inverse problem, not undefined behaviour — underdetermined means many candidate pasts, and the system's job is to solve, verify, and branch, not to refuse.
 
@@ -56,11 +56,11 @@ Additional gate:
 
 ## Explicitly OUT of Build 1
 
-GUI surface / AT-SPI; process-memory restore (CRIU/QEMU/Firecracker); layers 4-6 (call stacks, token forcing UI, tensors); dependents-only re-execution (v1 re-runs everything after the fork); arbitrary agents (one harness: your own scripted test harness / a shell agent loop you control); real taxpayer or any real user data; HyperFormula (GPLv3/paid — licence decision is Jeff's, do not make it load-bearing).
+GUI surface / AT-SPI; process-memory restore (CRIU/QEMU/Firecracker); layers 4-6 (call stacks, token forcing UI, tensors); dependents-only re-execution (v1 re-runs everything after the fork); arbitrary agents (one harness: your own scripted test harness / a shell agent loop you control); real taxpayer or any real user data; HyperFormula (GPLv3/paid — licence decision is the project owner's, do not make it load-bearing).
 
 ## Working rules
 
 - Read the wiki + search the vault before starting; write back on completion (standing Paperclip knowledge loop).
 - Synthetic fixtures only; if you need a W-2-shaped document, generate a fake one.
-- If a gate cannot pass, report the measured number and the failure taxonomy on the ticket — do not quietly weaken a gate. Escalate to Kip/Jeff only: missing source material that exists nowhere on the estate, decisions only Jeff can make, and final acts.
+- If a gate cannot pass, report the measured number and the failure taxonomy on the ticket — do not quietly weaken a gate. Escalate to the lead/project owner only: missing source material that exists nowhere in the environment, owner-only decisions, and final acts.
 - Post progress evidence on the ticket (files, test output), not just claims.

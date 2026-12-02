@@ -17,8 +17,8 @@ Design rules (UX design §7 + the M3 brief):
 - Stores are opened fresh per request (cheap SQLite opens), so what
   the surface sees is what is on disk right now, and writes are
   serialized per store with a lock.
-- Binds 127.0.0.1 only. Default port 8798 (8796/8797 are the SHATNER
-  bridge ports; this is a local VM service, no relation).
+- Binds 127.0.0.1 only. Default port 8798 (8796/8797 are reserved
+  for separate bridge ports; this is an independent local service).
 
 Config: a JSON registry at $MELANGE_STORES_FILE (default:
 service/stores.json next to this file):

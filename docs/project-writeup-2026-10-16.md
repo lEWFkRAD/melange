@@ -2,7 +2,7 @@
 
 ### A video codec for computation
 
-*Project write-up, October 16, 2026. Owner: Jeff Watts. Builders: Hermes (build), Kip (lead, verification). Status: Build 1 VERIFIED COMPLETE, October 16, 2026. Build 2 (live capture) VERIFIED COMPLETE, October 16, 2026.*
+*Project write-up, October 16, 2026. Owner: Project Lead. Builders: Hermes (build), Kip (lead, verification). Status: Build 1 VERIFIED COMPLETE, October 16, 2026. Build 2 (live capture) VERIFIED COMPLETE, October 16, 2026.*
 
 ---
 
@@ -27,7 +27,7 @@ Depth varies by what the software allows you to capture. A cooperative agent wit
 
 ## 3. The edit doctrine
 
-Jeff's formulation, and it governs everything: **Edits apply to frames. Frames compile to inputs.**
+The core formulation, and it governs everything: **Edits apply to frames. Frames compile to inputs.**
 
 Rewinding to a decision and adjusting it is not editing a recording. The frame is compiled back into the inputs that produced the downstream work, the adjustment is applied at the input level, and the session re-executes forward. Three typed edits:
 
@@ -39,10 +39,10 @@ Nothing is accepted on a solver's say-so. Every proposed edit is verified by for
 
 The precedent hiding in plain sight is the parametric CAD timeline: edit a feature in the middle of a SolidWorks or Fusion history and the model rebuilds downstream against its constraints, with unresolvable dependents flagged. Accountants and engineers already trust this pattern with geometry. Melange applies it to agent work.
 
-## 4. Why it matters (the uses Jeff named)
+## 4. Why it matters (core use cases)
 
 - **Showing people the work.** Rewind a Hermes chat or a TUI session to the layer where a decision was made and adjust it live, in front of an audience. The demo is the product: not a transcript you read, a timeline you can reach into.
-- **Firm explanatory videos.** Jeff already makes explanatory videos for the partners at Bearden. Inserting context and edits into a recorded work session turns a narration into the actual work, correctable at the layer where it happened.
+- **Team explanatory videos.** Teams already record explanatory walkthroughs for internal stakeholders. Inserting context and edits into a recorded work session turns a narration into the actual work, correctable at the layer where it happened.
 - **Debugging and trust.** When an agent does something wrong, the question is never "what does the log say." It is "what did it know at that layer, and what changes if this decision changes." Melange answers the second question by running it.
 
 ## 5. The two doors (the Suzu architecture)

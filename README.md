@@ -11,7 +11,7 @@ Record computational work, inspect its history, and try bounded What-if runs whi
 
 > **This is the canonical Melange repository** (unified 2026-10-17, M1 prep).
 > It merges the three divergent trees — the onyx `lr-repo` (UX program), the
-> SHATNER `living-replay` tree, and this VM's Build-3-era tree + `lr-live`
+> Windows/WSL workstation `living-replay` tree, and this VM's Build-3-era tree + `lr-live`
 > working files — module by module. See `UNIFICATION.md` for the full
 > per-module provenance table, the merge decisions, and the flagged
 > NOT-MERGED variants. The repository went public on 2026-10-19; see
@@ -53,12 +53,16 @@ see [LICENSE](LICENSE).
 
 ```
 PYTHONPATH=src python3 -m unittest discover -s tests
+# or with pytest:
+PYTHONPATH=src pytest
 ```
 
-**225 tests: 209 passed, 0 failed, 16 skipped** - measured 2026-10-19 on
-WSL Ubuntu, Python 3.12.3, with pyte, Z3, cryptography, python-xlib, Tk,
-tmux and Xvfb. The skips require external workbook/store fixtures or the
-Firecracker sandbox (`LR_SANDBOX_DIR`). The GUI gate ran and passed.
+**238 tests: 220 passed, 0 failed, 18 skipped** — measured 2026-12-02 on
+Linux (Python 3.12.3, tmux present; 7 new parallel-runner tests in
+`tests/test_basalt_parallel_runner.py` plus earlier Hermes plugin review/safety
+suites). The skips are environment-gated: external workbook/shipped store
+fixtures, the Firecracker sandbox (`LR_SANDBOX_DIR`), optional extras when
+absent (`pyte`, `python-xlib`/Xvfb/Tk), and the optional `node`/jsdom UI check.
 Historical gate measurements below retain their dates and environments.
 See [the review report](docs/code-review-2026-10-19.md) for before/after
 results and [M9 desktop capture](docs/m9-desktop-capture.md) for the new
@@ -163,6 +167,13 @@ The flagship build, per `BUILD3-BRIEF.md`:
 | B3-G4 GUI surface | Reconstruction matches the live tree; fork-from-checkpoint completes with a note; original unchanged | Pass — 7/7 nodes (100%) matched the live widget tree; fork with amount=50 finished at total=100 on the ghost branch |
 | B3-G5 PANDA spike | Exact input byte ranges for an opaque binary's output, or a documented measured blocker | **Blocker, measured (spike report below)** — rung 4 for opaque binaries is NOT claimed; it stays scoped to declared pipeline steps (Build 2 `taint.py`) |
 | B3-G6 regressions | Build 1 + 2 gates stay green | Full suite re-run on the Build 3 tree (see commit) |
+
+## Parallel Counterfactual Explain & GSPO Export (`basalt_parallel_runner.py`)
+
+`src/living_replay/basalt_parallel_runner.py` adds multi-slot parallel counterfactual branching on top of `TimelineStore` and Basalt TIR (`:8010`), verified by `tests/test_basalt_parallel_runner.py`:
+
+- **`run_parallel_explain(store, parent_branch, checkpoint, *, repo, prompt, k=4, ...)`** — fans out `k` (up to 12) concurrent ghost forks from `(parent_branch, checkpoint)`, dispatching each branch to an isolated Basalt TIR session (`X-Basalt-TIR: kernel`, `X-Basalt-Scope: <scope>`, distinct `X-Basalt-Session`, or an injected offline `caller_fn` in tests). Every slot inherits parent house rules via `house_rules.pins_on()`, audits pins post-run via `edits.check_pins()`, and selects the shortest clean diff (fewest TIR hops) among `verified=True` & pin-clean candidates without mutating `repo` on disk. Failed and pin-violating attempts are durably preserved in `TimelineStore` as counterexamples.
+- **`export_counterfactual_gspo(store, out_jsonl, *, skip_encrypted=True)`** — pairs failed parent/sibling branches with verified, pin-clean ghost branches sharing `(parent_branch, checkpoint)` and an identical inherited prefix hash into R3 counterfactual GSPO training JSONL (`regime: "R3"`, `domain: "melange_counterfactual"`). Enforces zero PII contamination by refusing to export encrypted timelines (`store.crypto is not None`) and any branch tagged `no_rsi_export=True` or scoped to `accounting` / `personal`.
 
 ## Security boundary
 

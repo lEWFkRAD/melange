@@ -1,6 +1,6 @@
 # Living Replay — Build 2 brief (Kip, 2026-10-15)
 
-Builds on Build 1 (commit 813ff20, gates G1-G6 measured green). Jeff's order: "Do build 2." Builder: Kip (Jeff reassigned after Codex credited out and Hermes's run timed out). Repo: same — C:\Users\Administrator\Projects\living-replay\ on SHATNER; sandbox host: onyx-Linux (native KVM, 24 cores, 62 GB; Kip's VM has NO /dev/kvm — verified 2026-10-15; SHATNER WSL also has /dev/kvm via nested virt but onyx is the clean target). Synthetic data only. Do NOT disturb Strata or any running service on onyx: guests stay ≤1 GB RAM, work lives in a self-contained directory.
+Builds on Build 1 (commit 813ff20, gates G1-G6 measured green). Owner order: "Do build 2." Builder: Kip (reassigned by the project owner after Codex credited out and Hermes's run timed out). Repo: same — `/path/to/living-replay` on the Windows/WSL workstation; sandbox host: onyx-Linux (native KVM, 24 cores, 62 GB; Kip's VM has NO /dev/kvm — verified 2026-10-15; workstation WSL also has /dev/kvm via nested virt but onyx is the clean target). Synthetic data only. Do NOT disturb Strata or any running service on onyx: guests stay ≤1 GB RAM, work lives in a self-contained directory.
 
 ## Deliverables
 

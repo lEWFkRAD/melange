@@ -8,7 +8,7 @@ that same branch. The parent branch is never written.
 
 Scope of this build: the **sandbox guest path** (Firecracker on
 onyx-Linux, the Build 2 machinery). Resuming a production Hermes
-session on SHATNER remains behind Jeff's separate go.
+session on the workstation remains behind explicit operator approval.
 
 ## How it works
 
@@ -106,7 +106,7 @@ Full suite: **109 tests OK, skipped=5** (baseline 93 + 16 new).
 - **Sandbox guest only.** The resumed session runs in the Firecracker
   boundary against the sandbox Hermes install. "Reopen" from the
   desktop app or a production gateway session (the rest of M5's
-  audit line) still needs Jeff's go for touching production sessions.
+  audit line) still needs explicit operator approval for touching production sessions.
 - **The model's memory restarts.** The guest boots fresh: Hermes's
   conversational context does not carry over. What carries is the
   recorded workspace (files at their fork-point bytes) and the
@@ -123,4 +123,4 @@ Full suite: **109 tests OK, skipped=5** (baseline 93 + 16 new).
   from the model, not replay. The prefix guarantees are about the
   record, not about the model repeating itself.
 - Guests on this host run under sudo (the /dev/kvm ACL names
-  jeffrey-watts and root only), same as the Build 2 runs.
+  <user> and root only), same as the Build 2 runs.

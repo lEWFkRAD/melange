@@ -246,7 +246,7 @@ $('#desk-stats').innerHTML =
   `<p>Keyframe: <b>1,819</b> accessibility nodes · Polls: <b>14</b> · Delta ops recorded: <b>7,285</b></p>
    <p>Reconstruction from the ingested record: <b>1,818 nodes, exact match</b> with the live final tree.</p>
    <p><span class="stamp">RECONSTRUCTED == LIVE</span></p>
-   <p class="dim">Source: Hermes desktop on SHATNER via CDP, recorded 2026-10-16. A still window costs a keyframe and zero deltas.</p>`;
+   <p class="dim">Source: Hermes desktop via CDP, recorded 2026-10-16. A still window costs a keyframe and zero deltas.</p>`;
 const maxOps = Math.max(...EXTRA.per_poll_ops);
 $('#bars').innerHTML = EXTRA.per_poll_ops.map(v =>
   `<div class="bar ${v === 0 ? 'zero' : ''}" style="height:${Math.max(3, v / maxOps * 100)}%" title="${v} ops"></div>`).join('');
