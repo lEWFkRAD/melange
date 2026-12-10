@@ -8,10 +8,12 @@ wrong and get forward-verified candidate answers.
 
 This plugin exposes the Melange bridge (living_replay.bridge) as Hermes
 tools. Everything runs locally on stdlib Python; no network calls.
-Recordings live under the Hermes home at plugins-data/melange/.
+Recordings live under the Hermes home at plugin-data/melange/ (with
+automatic read fallback to legacy plugins-data/melange/ recordings).
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
@@ -38,20 +40,57 @@ MIN_COLS = 1
 MAX_COLS = 500
 
 
-def _home() -> Path:
+def _hermes_home() -> Path:
     try:
         from hermes_constants import get_hermes_home
-        root = Path(get_hermes_home())
+        return Path(get_hermes_home())
     except Exception:
-        root = Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes"))
-    return root / "plugins-data" / "melange"
+        env = os.environ.get("HERMES_HOME", "").strip()
+        if env:
+            return Path(env).expanduser()
+        if sys.platform == "win32":
+            local = os.environ.get("LOCALAPPDATA", "").strip()
+            base = Path(local) if local else Path.home() / "AppData" / "Local"
+            return base / "hermes"
+        return Path.home() / ".hermes"
+
+
+def _legacy_home() -> Path:
+    return _hermes_home() / "plugins-data" / "melange"
+
+
+def _home(recording: str | None = None) -> Path:
+    try:
+        from plugins.plugin_storage import plugin_data_dir
+        primary = Path(plugin_data_dir("melange"))
+    except Exception:
+        primary = _hermes_home() / "plugin-data" / "melange"
+    if recording is not None:
+        candidate = primary / recording
+        if candidate.exists():
+            return candidate
+        legacy = _legacy_home() / recording
+        if legacy.exists():
+            return legacy
+        return candidate
+    return primary
 
 
 def _store(params):
     name = (params.get("recording") or "default").strip() or "default"
     if not name.replace("-", "").replace("_", "").isalnum():
         raise ValueError("recording name must be letters, digits, '-' or '_'")
-    return TimelineStore(_home() / name)
+    return TimelineStore(_home(name))
+
+
+@contextlib.contextmanager
+def _open_store(params):
+    store = _store(params)
+    try:
+        yield store
+    finally:
+        with contextlib.suppress(Exception):
+            store.db.close()
 
 
 def _ok(**kw):
@@ -88,12 +127,17 @@ def melange_record(params):
         rows = _bounded(params, "rows", 24, int, MIN_ROWS, MAX_ROWS)
         cols = _bounded(params, "cols", 80, int, MIN_COLS, MAX_COLS)
         timeout = _bounded(params, "timeout", 30, float, MIN_TIMEOUT, MAX_TIMEOUT)
-        store = _store(params)
-        cap = PtyCapture(store, rows=rows, cols=cols)
-        cap.run(["/bin/sh", "-lc", command], timeout=timeout)
-        return _ok(recording=str(store.root.name),
-                   steps=len(store.events("main")),
-                   screen=cap.grid.screen())
+        if not PtyCapture.is_supported():
+            return _err(
+                "melange_record requires a POSIX PTY (pty/fcntl/termios are unavailable on this platform); "
+                "read, scrub, whatif, clamp, explain, shelf, and demo tools work on all platforms."
+            )
+        with _open_store(params) as store:
+            cap = PtyCapture(store, rows=rows, cols=cols)
+            cap.run(["/bin/sh", "-lc", command], timeout=timeout)
+            return _ok(recording=str(store.root.name),
+                       steps=len(store.events("main")),
+                       screen=cap.grid.screen())
     except Exception as e:
         return _err(e)
 
@@ -101,12 +145,12 @@ def melange_record(params):
 def melange_versions(params):
     """List versions (the Original and every What-if) in a recording."""
     try:
-        store = _store(params)
-        out = []
-        for v in bridge.versions(store):
-            out.append({**v, "seal": store.verify(v["name"])})
-        return _ok(recording=str(store.root.name), versions=out,
-                   shelf=shelf.kept_branches(store))
+        with _open_store(params) as store:
+            out = []
+            for v in bridge.versions(store):
+                out.append({**v, "seal": store.verify(v["name"])})
+            return _ok(recording=str(store.root.name), versions=out,
+                       shelf=shelf.kept_branches(store))
     except Exception as e:
         return _err(e)
 
@@ -114,11 +158,11 @@ def melange_versions(params):
 def melange_screen(params):
     """The reconstructed screen at a step (scrub the recording)."""
     try:
-        store = _store(params)
-        through = params.get("through")
-        screen = bridge.screen_at(store, params.get("version", "main"),
-                                  int(through) if through is not None else None)
-        return _ok(screen=screen)
+        with _open_store(params) as store:
+            through = params.get("through")
+            screen = bridge.screen_at(store, params.get("version", "main"),
+                                      int(through) if through is not None else None)
+            return _ok(screen=screen)
     except Exception as e:
         return _err(e)
 
@@ -126,11 +170,11 @@ def melange_screen(params):
 def melange_where_from(params):
     """Where the character at (row, col) came from, in plain words."""
     try:
-        store = _store(params)
-        result = bridge.where_from(store, params.get("version", "main"),
-                                   int(params["event"]), int(params["row"]),
-                                   int(params["col"]))
-        return _ok(**result)
+        with _open_store(params) as store:
+            result = bridge.where_from(store, params.get("version", "main"),
+                                       int(params["event"]), int(params["row"]),
+                                       int(params["col"]))
+            return _ok(**result)
     except Exception as e:
         return _err(e)
 
@@ -138,10 +182,10 @@ def melange_where_from(params):
 def melange_note(params):
     """Pin a note to a step, written into the recording itself."""
     try:
-        store = _store(params)
-        eid = bridge.add_note(store, params.get("version", "main"),
-                              int(params["event"]), params.get("text", ""))
-        return _ok(event_id=eid)
+        with _open_store(params) as store:
+            eid = bridge.add_note(store, params.get("version", "main"),
+                                  int(params["event"]), params.get("text", ""))
+            return _ok(event_id=eid)
     except Exception as e:
         return _err(e)
 
@@ -149,12 +193,12 @@ def melange_note(params):
 def melange_whatif(params):
     """Fork a What-if at a step and write the new instruction in."""
     try:
-        store = _store(params)
-        result = bridge.try_differently(store, params.get("version", "main"),
-                                        int(params["checkpoint"]),
-                                        params["branch"],
-                                        params.get("instruction", ""))
-        return _ok(**result)
+        with _open_store(params) as store:
+            result = bridge.try_differently(store, params.get("version", "main"),
+                                            int(params["checkpoint"]),
+                                            params["branch"],
+                                            params.get("instruction", ""))
+            return _ok(**result)
     except Exception as e:
         return _err(e)
 
@@ -162,16 +206,16 @@ def melange_whatif(params):
 def melange_clamp(params):
     """Change one recorded input and re-execute only its dependents."""
     try:
-        store = _store(params)
-        value = params["value"]
-        try:
-            value = float(value) if isinstance(value, str) and "." in value else int(value)
-        except (TypeError, ValueError):
-            pass
-        result = bridge.clamp(store, params.get("version", "main"),
-                              params["target"], value,
-                              params.get("branch"), params.get("instruction", ""))
-        return _ok(**result)
+        with _open_store(params) as store:
+            value = params["value"]
+            try:
+                value = float(value) if isinstance(value, str) and "." in value else int(value)
+            except (TypeError, ValueError):
+                pass
+            result = bridge.clamp(store, params.get("version", "main"),
+                                  params["target"], value,
+                                  params.get("branch"), params.get("instruction", ""))
+            return _ok(**result)
     except Exception as e:
         return _err(e)
 
@@ -179,16 +223,16 @@ def melange_clamp(params):
 def melange_explain(params):
     """What went wrong? Solve backward from a figure to forward-verified causes."""
     try:
-        store = _store(params)
-        desired = params["desired"]
-        try:
-            desired = float(desired) if isinstance(desired, str) and "." in desired else int(desired)
-        except (TypeError, ValueError):
-            pass
-        result = bridge.explain(store, params.get("version", "main"),
-                                params["target"], desired,
-                                params.get("instruction", ""))
-        return _ok(**result)
+        with _open_store(params) as store:
+            desired = params["desired"]
+            try:
+                desired = float(desired) if isinstance(desired, str) and "." in desired else int(desired)
+            except (TypeError, ValueError):
+                pass
+            result = bridge.explain(store, params.get("version", "main"),
+                                    params["target"], desired,
+                                    params.get("instruction", ""))
+            return _ok(**result)
     except Exception as e:
         return _err(e)
 
@@ -196,13 +240,13 @@ def melange_explain(params):
 def melange_shelf(params):
     """Keep or release a What-if on the shelf, or list what is kept."""
     try:
-        store = _store(params)
-        action = params.get("action", "list")
-        if action == "keep":
-            return _ok(**shelf.promote(store, params["version"], params.get("name", "")))
-        if action == "release":
-            return _ok(**shelf.demote(store, params["version"]))
-        return _ok(kept=shelf.kept_branches(store))
+        with _open_store(params) as store:
+            action = params.get("action", "list")
+            if action == "keep":
+                return _ok(**shelf.promote(store, params["version"], params.get("name", "")))
+            if action == "release":
+                return _ok(**shelf.demote(store, params["version"]))
+            return _ok(kept=shelf.kept_branches(store))
     except Exception as e:
         return _err(e)
 
@@ -218,6 +262,8 @@ def melange_demo(params):
             kept = _home() / "coding"
             with tempfile.TemporaryDirectory(prefix="melange-demo-") as td:
                 report = coding_demo.run_demo(Path(td))
+                with contextlib.suppress(Exception):
+                    report["store"].db.close()
                 shutil.rmtree(kept, ignore_errors=True)
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copytree(Path(td) / "timeline", kept)
@@ -233,6 +279,8 @@ def melange_demo(params):
         with tempfile.TemporaryDirectory(prefix="melange-demo-") as td:
             facts = flagship.run_flagship(Path(td),
                                           corrected_wages=float(params.get("corrected_wages", 48000)))
+            with contextlib.suppress(Exception):
+                facts["store"].db.close()
             # Keep the demo's timeline as recording "demo" so the other tools
             # (clamp, explain, versions, screen) have a computation to work on.
             shutil.rmtree(kept, ignore_errors=True)

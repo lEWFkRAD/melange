@@ -25,7 +25,7 @@ def closure():
         if mod in need:
             continue
         need.add(mod)
-        text = (SRC / f"{mod}.py").read_text()
+        text = (SRC / f"{mod}.py").read_text(encoding="utf-8")
         deps = set(re.findall(r"from (?:\.|living_replay\.)(\w+) import", text))
         for names in re.findall(r"from (?:\.|living_replay) import ([\w, ]+)", text):
             deps |= {n.strip() for n in names.split(",")}

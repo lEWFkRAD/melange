@@ -19,9 +19,12 @@ past honestly:
   1 of 6, kept as recording `coding` so you can clamp `/retryBudget`)
 
 All processing is local and stdlib-only. No network calls. Recordings
-live under `~/.hermes/plugins-data/melange/`. Capture-side redaction
-strips API keys, AWS credentials, password assignments, and SSNs before
-anything is stored.
+live under `<hermes_home>/plugin-data/melange/` (with automatic fallback
+to legacy `<hermes_home>/plugins-data/melange/` recordings). On Windows
+and other non-POSIX hosts, read, scrub, what-if, clamp, explain, shelf,
+and demo tools work natively while `melange_record` reports that PTY
+capture requires POSIX. Capture-side redaction strips API keys, AWS
+credentials, password assignments, and SSNs before anything is stored.
 
 Install:
 

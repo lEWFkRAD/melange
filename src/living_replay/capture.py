@@ -1,8 +1,22 @@
 from __future__ import annotations
-import fcntl, os, pty, select, signal, struct, subprocess, termios, time
+import os, select, signal, struct, subprocess, time
+try:
+    import fcntl, pty, termios
+except ImportError:  # pragma: no cover - non-POSIX hosts (e.g. Windows)
+    fcntl = None  # type: ignore[assignment]
+    pty = None  # type: ignore[assignment]
+    termios = None  # type: ignore[assignment]
 from .grid import Grid
 from .redaction import redact_bytes, split_redaction_buffer
 from .store import TimelineStore
+
+PTY_AVAILABLE = (
+    pty is not None
+    and fcntl is not None
+    and termios is not None
+    and hasattr(os, "set_blocking")
+    and hasattr(os, "killpg")
+)
 
 
 _CHILD_ENV_DEFAULTS = {
@@ -23,6 +37,10 @@ def _child_env() -> dict[str, str]:
 
 class PtyCapture:
     """Owns the PTY; reads raw output with monotonic timestamps and byte offsets."""
+    @staticmethod
+    def is_supported() -> bool:
+        return PTY_AVAILABLE
+
     def __init__(self, store: TimelineStore, branch="main", rows=24, cols=80, keyframe_every=1, grid: Grid | None=None, offset=0):
         self.store,self.branch,self.grid,self.offset,self.every=store,branch,(grid or Grid(rows,cols)),offset,keyframe_every
     def record_bytes(self, raw: bytes, tool_event: int | None=None) -> int:
@@ -33,6 +51,11 @@ class PtyCapture:
             self.store.append(self.branch,"grid_keyframe",{"blob":self.store.put_blob(self.grid.snapshot()),"through":eid})
         return eid
     def run(self, argv: list[str], timeout=10.0, tool_event: int | None=None) -> int:
+        if not PTY_AVAILABLE:
+            raise RuntimeError(
+                "PTY recording requires a POSIX platform (pty/fcntl/termios are unavailable on this OS). "
+                "Timeline read, scrub, what-if, clamp, explain, shelf, and demo tools work on all platforms."
+            )
         master, slave=pty.openpty()
         # Real TUIs query the window size; a 0x0 PTY makes them fail or guess.
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", self.grid.rows, self.grid.cols, 0, 0))

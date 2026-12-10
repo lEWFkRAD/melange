@@ -3,8 +3,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import sys
+import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,6 +81,53 @@ class HermesPluginReviewFixTests(unittest.TestCase):
         result = json.loads(self.plugin.melange_record({"command": ["printf", "synthetic"]}))
         self.assertFalse(result["success"])
         self.assertIn("non-empty string", result["error"])
+
+    def test_home_uses_plugin_data_dir_and_falls_back_to_legacy_recording(self):
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            primary = home / "plugin-data" / "melange"
+            legacy = home / "plugins-data" / "melange" / "legacy_rec"
+            legacy.mkdir(parents=True)
+
+            fake_storage = types.ModuleType("plugins.plugin_storage")
+            fake_storage.plugin_data_dir = lambda name: primary
+            fake_plugins = types.ModuleType("plugins")
+            fake_plugins.plugin_storage = fake_storage
+            fake_constants = types.ModuleType("hermes_constants")
+            fake_constants.get_hermes_home = lambda: home
+
+            with mock.patch.dict(
+                sys.modules,
+                {
+                    "plugins": fake_plugins,
+                    "plugins.plugin_storage": fake_storage,
+                    "hermes_constants": fake_constants,
+                },
+            ):
+                self.assertEqual(self.plugin._home(), primary)
+                self.assertEqual(self.plugin._home("new_rec"), primary / "new_rec")
+                self.assertEqual(self.plugin._home("legacy_rec"), legacy)
+                (primary / "legacy_rec").mkdir(parents=True)
+                self.assertEqual(self.plugin._home("legacy_rec"), primary / "legacy_rec")
+
+    def test_record_reports_clean_error_when_pty_unavailable(self):
+        with mock.patch.object(self.plugin.PtyCapture, "is_supported", staticmethod(lambda: False)):
+            result = json.loads(self.plugin.melange_record({"command": "echo hi"}))
+        self.assertFalse(result["success"])
+        self.assertIn("POSIX PTY", result["error"])
+
+    def test_demo_and_query_tools_work_cross_platform(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.dict(os.environ, {"HERMES_HOME": td}):
+                demo_out = json.loads(self.plugin.melange_demo({}))
+                self.assertTrue(demo_out["success"], demo_out)
+                self.assertTrue((Path(td) / "plugin-data" / "melange" / "demo").is_dir())
+                versions = json.loads(self.plugin.melange_versions({"recording": "demo"}))
+                self.assertTrue(versions["success"], versions)
+                self.assertGreaterEqual(len(versions["versions"]), 2)
+                screen = json.loads(self.plugin.melange_screen({"recording": "demo"}))
+                self.assertTrue(screen["success"], screen)
+                self.assertIn("Dana Ruiz", screen["screen"])
 
 
 if __name__ == "__main__":
